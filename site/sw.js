@@ -1,5 +1,5 @@
 // Bump when any file in this folder changes.
-const CACHE = 'zp-tracker-v2';
+const CACHE = 'zp-tracker-v3';
 const ASSETS = ['./', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

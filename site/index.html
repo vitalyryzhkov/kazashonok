@@ -229,18 +229,40 @@ function clean(o){
     r.days[k]=x; }
   return r;
 }
+// Personal link: "#d=" + base64url("checksum|month,norm,salary,cat,bonus[,net,fact,calc];...|YYYYMMDDhhmm[hhmm];...").
+// The part after # stays in the browser and is never sent to the server.
+const checksum=t=>{let h=5381; for(const c of t) h=(h*33^c.charCodeAt(0))>>>0; return h.toString(36);};
+function fromLink(){
+  if(!location.hash.startsWith('#d=')) return null;
+  try{
+    const text=atob(location.hash.slice(3).replace(/-/g,'+').replace(/_/g,'/')), cut=text.indexOf('|'), id=text.slice(0,cut), body=text.slice(cut+1);
+    if(cut<1||checksum(body)!==id) throw 0;
+    const [ms,ds]=body.split('|'), o={months:{},days:{}}, t=x=>x&&x.slice(0,2)+':'+x.slice(2);
+    for(const m of ms.split(';')){const [k,norm,salary,cat,bonus,net,fact,calc]=m.split(','); o.months[k]={norm,salary,cat,bonus,...(net?{paid:{net,fact,calc}}:{})};}
+    for(const d of (ds||'').split(';')) if(d) o.days[`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}`]={in:t(d.slice(8,12)),out:t(d.slice(12,16))};
+    const data=clean(o); if(!Object.keys(data.months).length) throw 0;
+    return {id,data};
+  }catch(e){return {bad:true};}
+}
+const LINK='zp-tracker-link', link=fromLink(), linked=link&&link.data, ios=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+// An iPhone icon has its own storage and opens the manifest's start_url, which would drop the data.
+// Without the manifest the icon keeps the full link and fills itself on first launch.
+if(linked&&ios&&!standalone()) $('link[rel=manifest]').remove();
+const HOME=ios?'«Поделиться» → «На экран «Домой»».':'меню браузера ⋮ → «Добавить на главный экран».';
 let st, cur=today().slice(0,7), seenMonth=cur, problem='', lastRaw=null, view=ls.get(VIEW)==='list'?'list':'calendar', undoFn=null, toastT;
 function load(){
   let raw=null; problem='';
   try{raw=localStorage.getItem(KEY);}catch(e){problem='Этот браузер не даёт сохранять данные. Записи пропадут после закрытия.';}
   lastRaw=raw; st={v:2,months:{},days:{}};
-  if(raw) try{st=clean(JSON.parse(raw));}catch(e){ls.set(KEY+'-broken',raw);problem='Сохранённые записи не читаются. Загрузи файл с копией.';}
+  if(raw) try{st=clean(JSON.parse(raw));return;}catch(e){ls.set(KEY+'-broken',raw);problem='Сохранённые записи не читаются. Загрузи файл с копией.';}
+  if(linked){st=structuredClone(linked);if(store()) ls.set(LINK,link.id);}
 }
-function save(){
+function store(){
   try{const raw=JSON.stringify(st);localStorage.setItem(KEY,raw);lastRaw=raw;problem='';}
   catch(e){problem='Не удалось сохранить. Не закрывай страницу: сделай копию в настройках, иначе записи пропадут.';}
-  render(); return !problem;
+  return !problem;
 }
+function save(){const ok=store(); render(); return ok;}
 // Another tab may have written since this one loaded.
 function fresh(){const raw=ls.get(KEY); if(raw&&raw!==lastRaw) load();}
 // Redraw unless that would wipe something being typed.
@@ -273,6 +295,11 @@ function render(){
   const m=conf(cur), sum=Core.month(st,cur,t), u=Core.usualFor(st,cur,t), got=Core.pay(m,sum.calc), full=Core.pay(m,sum.total);
   let h=`<nav><button data-a="prev" aria-label="Предыдущий месяц">‹</button><h1>${title(cur)}</h1><button data-a="next" aria-label="Следующий месяц">›</button><button data-a="settings" aria-label="Настройки">⚙</button></nav>`;
   if(problem) h+=`<p class="warn bad" role="alert">${problem}</p>`;
+
+  if(link&&link.bad) h+=`<p class="warn bad" role="alert">${BADLINK}</p>`;
+  if(linked&&ls.get(LINK)!==link.id&&JSON.stringify(st)===JSON.stringify(linked)) ls.set(LINK,link.id);
+  if(linked&&ls.get(LINK)!==link.id) h+=`<div class="warn"><b>В ссылке есть готовые данные.</b> Дней в ссылке: ${Object.keys(linked.days).length}, на телефоне: ${Object.keys(st.days).length}. Если взять из ссылки, записи на телефоне заменятся.<div class="grid2" style="margin-top:8px"><button data-a="uselink">Взять из ссылки</button><button data-a="keepmine">Оставить мои</button></div></div>`;
+  else if(linked&&!standalone()) h+=`<p class="warn"><b>Добавь страницу на экран «Домой» и записывай смены оттуда:</b> ${HOME} Если открыто внутри Telegram, сначала выбери «Открыть в ${ios?'Safari':'Chrome'}».</p>`;
 
   h+='<section>';
   if(m.paid) h+=`<p class="mut">Выплачено на руки</p><p class="big">${uah(m.paid.net)}</p><p class="mut">Отработано ${hrs(m.paid.fact)}</p>`;
@@ -341,10 +368,12 @@ function list(days,t,u,m){
     return `<button class="day${x.kind==='work'?'':' dim'}${d===t?' today':''}" data-d="${d}"><span><b>${+d.slice(8)}</b> <span class="${w===0||w===6?'we':''}">${WD[w]}</span></span><span class="num">${mid}</span><b class="num">${right}</b></button>`;
   }).join('')+'</section>';
 }
+const BADLINK='Ссылка скопирована не целиком, данные из неё не загружены. Попроси прислать её ещё раз.';
 function renderStart(){
   $('#app').innerHTML=`<section style="margin-top:24px"><h2 style="font-size:22px">Моя зарплата</h2><p>Записывай смену раз в день и сразу видь, сколько заработано на руки.</p>
     ${problem?`<p class="warn bad" role="alert">${problem}</p>`:''}
-    ${standalone()?'':'<p class="warn"><b>Сначала добавь страницу на экран «Домой»</b> и дальше открывай её оттуда. iPhone: «Поделиться» → «На экран «Домой»». Android: меню браузера → «Добавить на главный экран».</p>'}
+    ${link&&link.bad?`<p class="warn bad" role="alert">${BADLINK}</p>`:''}
+    ${standalone()?'':'<p class="warn"><b>Сначала добавь страницу на экран «Домой»</b> и дальше открывай её оттуда: '+HOME+'</p>'}
     <div class="stack"><button class="pri" data-a="restore">Загрузить файл с данными</button><button data-a="settings">Начать с нуля</button></div></section>`;
 }
 
@@ -434,6 +463,9 @@ function restore(){
 const acts={
   prev(){step(-1)}, next(){step(1)}, go(b){cur=b.dataset.m;render();scrollTo(0,0);},
   calendar(){view='calendar';ls.set(VIEW,view);render();}, list(){view='list';ls.set(VIEW,view);render();},
+  keepmine(){ls.set(LINK,link.id);render();},
+  uselink(){const old=JSON.stringify(st); st=structuredClone(linked); if(!save()) return notSaved(); ls.set(LINK,link.id); render();
+    toast(`Загружено дней: ${Object.keys(st.days).length}`,()=>{st=clean(JSON.parse(old)); if(!save()) return notSaved(); ls.set(LINK,''); render();});},
   quick(b){const v={in:b.dataset.in,out:b.dataset.out};setDay(b.dataset.day,v,saved(b.dataset.day,v));},
   dayoff(b){setDay(b.dataset.day,{mark:'off'},'Сегодня выходной');}, settings, restore
 };
@@ -442,6 +474,7 @@ $('#app').onclick=e=>{const b=e.target.closest('button'); if(!b) return; if(b.da
 dlg.addEventListener('close',refresh);
 addEventListener('storage',e=>{if(e.key===KEY) refresh();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
+addEventListener('hashchange',()=>location.reload());
 load();render();
 if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
