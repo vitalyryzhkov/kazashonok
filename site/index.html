@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Зарплата">
+<meta name="theme-color" content="#0f1419" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f2f4f3" media="(prefers-color-scheme:light)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Моя зарплата</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f4f3;--card:#fff;--inp:#e9edeb;--ink:#17211d;--mut:#5b6862;--line:#dbe2de;--acc:#1c7a48;--on:#fff;--work:#dff1e5;--we:#7d3fa6;--wework:#efe2f7;--off:#f8dfdf;--warn:#8a5200;--warnbg:#fdf0d6;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#1a2129;--inp:#26303a;--ink:#e8ecef;--mut:#98a4b0;--line:#2d3742;--acc:#54b578;--on:#08160d;--work:#1f3a2c;--we:#c28fe3;--wework:#34283f;--off:#3f2629;--warn:#e0b45a;--warnbg:#33291a;--bad:#ff8f86}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:46px;border:0;border-radius:11px;background:var(--inp);padding:8px 12px;cursor:pointer;touch-action:manipulation}
+.pri{background:var(--acc);color:var(--on);font-weight:600}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav{display:flex;align-items:center;gap:6px}
+nav h1{flex:1;text-align:center;font-size:18px;margin:0}
+nav button{min-width:46px;background:none;font-size:22px;padding:0}
+section{background:var(--card);border-radius:14px;padding:16px;margin-top:10px}
+h2{font-size:16px;margin:0 0 10px}
+p{margin:0}
+.big{font-size:40px;font-weight:700;line-height:1.15;letter-spacing:-.02em}
+.mut{color:var(--mut);font-size:14px}
+.num,.big{font-variant-numeric:tabular-nums}
+.warn{color:var(--warn);background:var(--warnbg);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.bad{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.preset{font-size:17px;font-weight:600;min-height:54px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:4px;margin-top:10px}
+.seg button{background:none;min-height:42px;color:var(--mut)}
+.seg [aria-pressed=true]{background:var(--inp);color:var(--ink);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:12px 8px}
+.dow{text-align:center;font-size:12px;color:var(--mut)}
+.we{color:var(--we)}
+.cell{min-height:60px;padding:4px 0;border:1px solid transparent;border-radius:9px;background:none;display:flex;flex-direction:column;align-items:center;line-height:1.25;color:var(--mut)}
+.cell.we{color:var(--we)}
+.cell i{font-style:normal;font-size:12px}
+.cell b{font-size:16px;color:var(--ink)}
+.cell small{font-size:11px;color:var(--mut)}
+.cell.work{background:var(--work)}.cell.we.work{background:var(--wework)}
+.cell.mark{background:var(--off)}
+.cell.plan{border:1px dashed var(--line)}.cell.plan b{color:var(--mut);font-weight:400}
+.cell.miss{border:1px solid var(--warn)}.cell.miss b{color:var(--warn)}
+.cell.today{border:2px solid var(--ink)}
+.list{padding:4px 12px}
+.day{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;width:100%;min-height:54px;text-align:left;background:none;border-radius:0;border-top:1px solid var(--line);padding:6px 2px}
+.day:first-child{border-top:0}
+.day small{display:block;color:var(--mut);font-size:13px}
+.day.dim{color:var(--mut)}
+.day.today{box-shadow:inset 3px 0 var(--acc);padding-left:8px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line);width:100%;background:none;border-radius:0;text-align:left}
+.row b{white-space:nowrap}
+summary{cursor:pointer;min-height:28px}
+label{display:block;font-size:14px;color:var(--mut)}
+input,select,textarea{display:block;width:100%;min-width:0;min-height:50px;margin:4px 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font-size:18px}
+input[type=time]{-webkit-appearance:none;appearance:none;font-weight:600}
+dialog{border:0;border-radius:18px 18px 0 0;background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:92dvh;overflow:auto;margin:auto auto 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:18px}
+dialog hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.stack>*{width:100%;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(492px,calc(100% - 28px));background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px}
+#toast[hidden]{display:none}
+#toast button{background:none;font-weight:700;text-decoration:underline}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+
+<script id="core">
+// Pure calculations, no DOM. test.mjs runs this block against real payslips and the time clock.
+const Core = (() => {
+  const EVENING = 17 * 60, TAX = 0.23, NET_SHARE = 0.8;
+  const pad = n => String(n).padStart(2, '0');
+  const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  const date = d => new Date(d + 'T12:00:00');
+  const key = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const weekday = d => date(d).getDay();
+  const addDays = (d, n) => { const x = date(d); x.setDate(x.getDate() + n); return key(x); };
+  // The time clock truncates each part to 0.01 h.
+  const cents = m => Math.floor(m * 100 / 60 + 1e-9);
+  // Half-to-even on integers scaled by 10, as the time clock does.
+  const evenDiv10 = n => { const q = Math.floor(n / 10), r = n - q * 10; return r > 5 || (r === 5 && q % 2) ? q + 1 : q; };
+  const money = x => Math.round((x + 1e-7) * 100) / 100;
+
+  function shift(d, s) {
+    if (!s || !s.in || !s.out) return null;
+    const a = mins(s.in), b = mins(s.out);
+    if (b <= a) return null;
+    const day = cents(Math.max(0, Math.min(b, EVENING) - a));
+    const eve = cents(Math.max(0, b - Math.max(a, EVENING)));
+    const wd = weekday(d);
+    const k = s.k ? Math.round(s.k * 10) : wd === 0 ? 15 : wd === 6 ? 13 : 0;
+    const calc = k ? evenDiv10((day + eve) * k) : evenDiv10(day * 10 + eve * 13);
+    return { fact: (day + eve) / 100, calc: calc / 100, late: b > 22 * 60 };
+  }
+  // Fitted to the Sep-Nov 2026 payslips: net = (salary + category + bonus) * 0.8 / norm * calculated hours.
+  function pay(m, hours) {
+    const gross = m.norm > 0 ? money((m.salary + m.cat + m.bonus) * NET_SHARE / (1 - TAX) / m.norm * hours) : 0;
+    const tax = money(gross * TAX);
+    return { gross, tax, net: money(gross - tax) };
+  }
+  const monthDays = ym => {
+    const [y, m] = ym.split('-').map(Number), n = new Date(y, m, 0).getDate();
+    return Array.from({ length: n }, (_, i) => ym + '-' + pad(i + 1));
+  };
+  // Scheduled times behind the actual ones: people come a little early and leave a little late.
+  const rounded = s => [hhmm(Math.min(1410, Math.round(mins(s.in) / 30) * 30)), hhmm(Math.floor(mins(s.out) / 30) * 30)];
+  // Which weekdays are usually worked and when, from the last four weeks of records.
+  function usual(st, today) {
+    const worked = Object.keys(st.days).filter(d => d <= today && st.days[d].in).sort();
+    const week = {}, all = {};
+    const common = [['08:00', '17:00'], ['12:00', '21:00']];
+    if (!worked.length) return { week, presets: common, first: null };
+    const last = worked[worked.length - 1], from = addDays(last, -27), acc = {};
+    for (let d = worked[0] > from ? worked[0] : from; d <= last; d = addDays(d, 1)) {
+      const s = st.days[d] || {}, a = acc[weekday(d)] ||= { n: 0, w: 0, calc: [], fact: [], pairs: {} };
+      if (s.mark === 'vac' || s.mark === 'sick') continue;
+      a.n++;
+      if (!s.in) continue;
+      a.w++;
+      const r = shift(d, s);
+      if (!r) continue;
+      a.calc.push(r.calc); a.fact.push(r.fact);
+      const p = rounded(s);
+      if (p[1] > p[0]) { a.pairs[p] = (a.pairs[p] || 0) + 1; all[p] = (all[p] || 0) + 1; }
+    }
+    const avg = l => l.reduce((x, y) => x + y, 0) / l.length;
+    // A forecast needs at least a week of records.
+    if (last >= addDays(worked[0], 6)) for (const [wd, a] of Object.entries(acc)) if (a.calc.length && a.w * 2 >= a.n) {
+      const best = Object.keys(a.pairs).sort((x, y) => a.pairs[y] - a.pairs[x] || all[y] - all[x])[0];
+      week[wd] = { calc: avg(a.calc), fact: avg(a.fact), time: best ? best.split(',') : null };
+    }
+    const presets = Object.keys(all).sort((x, y) => all[y] - all[x]).slice(0, 2).map(x => x.split(','));
+    return { week, presets: [...presets, ...common], first: worked[0] };
+  }
+  // Past months are judged by the schedule of their own time, not by today's.
+  const usualFor = (st, ym, today) => { const e = monthDays(ym).pop(); return usual(st, e < today ? e : today); };
+  // State of one day: work, mark, plan, miss (usual working day left blank, or no end time), or empty.
+  function day(st, d, today, u) {
+    const s = st.days[d], r = shift(d, s), w = u.week[weekday(d)];
+    if (r) return { kind: d > today ? 'plan' : 'work', own: true, r };
+    if (s && s.mark) return { kind: 'mark', mark: s.mark };
+    if (s && s.in) {
+      const end = w && w.time && w.time[1] > s.in ? w.time[1] : hhmm(Math.min(1439, mins(s.in) + 540));
+      return { kind: d < today ? 'miss' : 'plan', open: true, r: shift(d, { ...s, out: end }) };
+    }
+    if (!w) return { kind: '' };
+    if (d >= today) return { kind: 'plan', r: w, time: w.time };
+    return u.first && d > u.first ? { kind: 'miss', r: w } : { kind: '' };
+  }
+  function month(st, ym, today) {
+    const u = usualFor(st, ym, today), o = { fact: 0, calc: 0, count: 0, late: 0, marks: 0, more: 0, total: 0 };
+    let extra = 0;
+    for (const d of monthDays(ym)) {
+      const x = day(st, d, today, u);
+      if (x.kind === 'work') { o.fact += x.r.fact; o.calc += x.r.calc; o.count++; if (x.r.late) o.late++; }
+      else if (x.kind === 'mark') { if (x.mark !== 'off') o.marks++; }
+      else if (x.r) { extra += x.r.calc; o.more++; }
+    }
+    o.fact = money(o.fact); o.calc = money(o.calc); o.total = money(o.calc + extra);
+    return o;
+  }
+  function missed(st, today) {
+    const by = {}, r = [];
+    for (let i = 1; i <= 60; i++) {
+      const d = addDays(today, -i), ym = d.slice(0, 7);
+      if (day(st, d, today, by[ym] ||= usualFor(st, ym, today)).kind === 'miss') r.push(d);
+    }
+    return r;
+  }
+  // Suggested times for a day: that weekday's usual shift first, then the most common others.
+  function presets(st, d, today) {
+    const u = usual(st, today), w = u.week[weekday(d)], l = [...(w && w.time ? [w.time] : []), ...u.presets];
+    return l.filter((p, i) => l.findIndex(q => q + '' === p + '') === i).slice(0, 2);
+  }
+  return { shift, pay, month, monthDays, weekday, money, usual, usualFor, day, missed, presets };
+})();
+</script>
+
+<script>
+(() => {
+const KEY='zp-tracker-v1', VIEW='zp-tracker-view', BK='zp-tracker-backup';
+const $=s=>document.querySelector(s), dlg=$('#dlg'), toastBox=$('#toast');
+const WD=['вс','пн','вт','ср','чт','пт','сб'];
+const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const GEN=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MARK={off:['Выходной','вых'],vac:['Отпуск','отп'],sick:['Больничный','бол']};
+const nf=(d,min=d)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:min,maximumFractionDigits:d});
+const n0=nf(0), n1=nf(1,0), n2=nf(2);
+const uah=x=>n0.format(x)+'\u00a0₴', uah2=x=>n2.format(x)+'\u00a0₴', hrs=x=>n2.format(x)+'\u00a0ч';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
+const time=t=>typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t)?t:undefined;
+const num=v=>{const n=typeof v==='number'?v:parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)&&n>=0?n:undefined;};
+const title=ym=>MN[+ym.slice(5)-1]+' '+ym.slice(0,4);
+const dayName=d=>`${WD[Core.weekday(d)]}, ${+d.slice(8)} ${GEN[+d.slice(5,7)-1]}`;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+
+// Rebuild from known fields only, so a damaged or foreign file cannot inject anything.
+function clean(o){
+  if(!o||typeof o!=='object'||!o.months||!o.days||typeof o.months!=='object'||typeof o.days!=='object') throw new Error('bad');
+  const r={v:2,months:{},days:{}};
+  for(const [k,m] of Object.entries(o.months)){ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!m) continue;
+    const x={norm:num(m.norm)??0,salary:num(m.salary)??0,cat:num(m.cat)??0,bonus:num(m.bonus)??0};
+    const p=m.paid||(m.slip&&{net:Core.money(m.slip.gross-m.slip.tax),fact:m.slip.fact,calc:m.slip.calc});
+    if(p&&num(p.net)) x.paid={net:num(p.net),fact:num(p.fact)??0,calc:num(p.calc)??0};
+    if(m.guess) x.guess=true;
+    r.months[k]=x; }
+  for(const [k,d] of Object.entries(o.days)){ if(!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(k)||!d) continue;
+    const x={}, mark=d.off?'off':d.mark;
+    if(Object.hasOwn(MARK,mark??'')) x.mark=mark;
+    else { if(!time(d.in)) continue; x.in=d.in; if(time(d.out)&&d.out>d.in) x.out=d.out; if([1.3,1.5,2].includes(d.k)) x.k=d.k; }
+    r.days[k]=x; }
+  return r;
+}
+let st, cur=today().slice(0,7), seenMonth=cur, problem='', lastRaw=null, view=ls.get(VIEW)==='list'?'list':'calendar', undoFn=null, toastT;
+function load(){
+  let raw=null; problem='';
+  try{raw=localStorage.getItem(KEY);}catch(e){problem='Этот браузер не даёт сохранять данные. Записи пропадут после закрытия.';}
+  lastRaw=raw; st={v:2,months:{},days:{}};
+  if(raw) try{st=clean(JSON.parse(raw));}catch(e){ls.set(KEY+'-broken',raw);problem='Сохранённые записи не читаются. Загрузи файл с копией.';}
+}
+function save(){
+  try{const raw=JSON.stringify(st);localStorage.setItem(KEY,raw);lastRaw=raw;problem='';}
+  catch(e){problem='Не удалось сохранить. Не закрывай страницу: сделай копию в настройках, иначе записи пропадут.';}
+  render(); return !problem;
+}
+// Another tab may have written since this one loaded.
+function fresh(){const raw=ls.get(KEY); if(raw&&raw!==lastRaw) load();}
+// Redraw unless that would wipe something being typed.
+function refresh(){const i=$('#norm'); if(dlg.open||(i&&i.value)) return; fresh(); render();}
+function toast(text,undo){
+  clearTimeout(toastT); undoFn=undo||null; toastBox.textContent='';
+  const s=document.createElement('span'); s.textContent=text; toastBox.append(s);
+  if(undo){const b=document.createElement('button'); b.textContent='Отменить'; b.onclick=()=>{const f=undoFn; undoFn=null; toastBox.hidden=true; if(f) f();}; toastBox.append(b);}
+  toastBox.hidden=false; toastT=setTimeout(()=>{toastBox.hidden=true;},undo?8000:4000);
+}
+function notSaved(){toast('Не сохранено! Открой настройки и сделай копию.');scrollTo(0,0);}
+function setDay(d,v,text){
+  fresh(); const old=st.days[d];
+  if(v) st.days[d]=v; else delete st.days[d];
+  if(!save()) return notSaved();
+  toast(text,()=>{fresh(); if(old) st.days[d]=old; else delete st.days[d]; if(!save()) notSaved();});
+}
+function conf(ym){
+  if(st.months[ym]) return st.months[ym];
+  const keys=Object.keys(st.months).sort(), k=keys.filter(x=>x<ym).pop()||keys[0], b=k?st.months[k]:{norm:0,salary:0,cat:0,bonus:0};
+  return {norm:b.norm,salary:b.salary,cat:b.cat,bonus:b.bonus,guess:true};
+}
+const saved=(d,x)=>{const r=Core.shift(d,x);return `${+d.slice(8)} ${GEN[+d.slice(5,7)-1]}: ${x.in}–${x.out}, ${uah(Core.pay(conf(d.slice(0,7)),r.calc).net)}`;};
+const presetBtns=(d,act)=>Core.presets(st,d,today()).map(p=>`<button type="button" class="preset num" data-a="${act}" data-day="${d}" data-in="${p[0]}" data-out="${p[1]}">${p[0]}–${p[1]}</button>`).join('');
+
+function render(){
+  const t=today(), real=t.slice(0,7);
+  if(real!==seenMonth){if(cur===seenMonth) cur=real; seenMonth=real;}
+  if(!Object.keys(st.months).length) return renderStart();
+  const m=conf(cur), sum=Core.month(st,cur,t), u=Core.usualFor(st,cur,t), got=Core.pay(m,sum.calc), full=Core.pay(m,sum.total);
+  let h=`<nav><button data-a="prev" aria-label="Предыдущий месяц">‹</button><h1>${title(cur)}</h1><button data-a="next" aria-label="Следующий месяц">›</button><button data-a="settings" aria-label="Настройки">⚙</button></nav>`;
+  if(problem) h+=`<p class="warn bad" role="alert">${problem}</p>`;
+
+  h+='<section>';
+  if(m.paid) h+=`<p class="mut">Выплачено на руки</p><p class="big">${uah(m.paid.net)}</p><p class="mut">Отработано ${hrs(m.paid.fact)}</p>`;
+  else if(cur>real) h+=`<p class="mut">Выйдет на руки, примерно</p><p class="big">${uah(full.net)}</p><p class="mut">Если работать как обычно, смен: ${sum.more}</p>`;
+  else {
+    h+=`<p class="mut">Заработано на руки${m.guess?', примерно':''}</p><p class="big">${uah(got.net)}</p>`;
+    h+=sum.more&&cur<real?`<p>Не записано смен: ${sum.more}. С ними вышло бы около <b>${uah(full.net)}</b></p>`:sum.more?`<p>За весь месяц будет около <b>${uah(full.net)}</b></p>`:`<p class="mut">Смен: ${sum.count}, отработано ${hrs(sum.fact)}</p>`;
+  }
+  if(!m.paid&&m.guess) h+=`<form class="warn" data-norm><label for="norm" style="color:inherit">Впиши норму часов на ${MN[+cur.slice(5)-1].toLowerCase()}, чтобы сумма была точной. Она вверху в программе учёта времени.</label><div class="grid2" style="margin-top:6px"><input id="norm" inputmode="decimal" autocomplete="off" placeholder="например 173,26" style="margin:0"><button class="pri">Сохранить</button></div></form>`;
+  if(sum.late) h+=`<p class="warn">Смен с уходом после 22:00: ${sum.late}. Ночная доплата неизвестна и не учтена.</p>`;
+  if(sum.marks) h+='<p class="warn">Оплата отпуска и больничного в сумму не входит.</p>';
+  h+='</section>';
+
+  if(cur===real){
+    const x=st.days[t], r=Core.shift(t,x), miss=Core.missed(st,t);
+    h+=`<section><h2>Сегодня, ${dayName(t)}</h2>`;
+    if(r||(x&&x.mark)) h+=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span class="num">${r?`${x.in}–${x.out}<br><b>${uah(Core.pay(m,r.calc).net)}</b>`:MARK[x.mark][0]}</span><button data-d="${t}">Изменить</button></div>`;
+    else h+=`<div class="grid2">${presetBtns(t,'quick')}<button data-d="${t}">Другое время</button><button data-a="dayoff" data-day="${t}">Выходной</button></div>`;
+    if(miss.length) h+=`<div class="warn">Не записаны смены. Нажми, чтобы записать:<div class="chips">${miss.slice(0,4).map(d=>`<button data-d="${d}">${WD[Core.weekday(d)]} ${+d.slice(8)}.${d.slice(5,7)}</button>`).join('')}</div>${miss.length>4?`<p style="margin-top:8px">И ещё ${miss.length-4}, они отмечены «?» в календаре.</p>`:''}</div>`;
+    h+='</section>';
+  }
+
+  const days=Core.monthDays(cur);
+  if(m.paid&&!days.some(d=>st.days[d])) h+='<section><p class="mut">По дням за этот месяц записей нет, только итог из платёжки.</p></section>';
+  else {
+    h+=`<div class="seg"><button data-a="calendar" aria-pressed="${view==='calendar'}">Календарь</button><button data-a="list" aria-pressed="${view==='list'}">Список</button></div>`;
+    h+=view==='calendar'?calendar(days,t,u,m):list(days,t,u,m);
+  }
+
+  if(sum.count){
+    const one=Core.pay(m,1).net;
+    const row=(a,b)=>`<div class="row"><span>${a}</span><b class="num">${b}</b></div>`;
+    h+=`<section><details><summary>Как посчитано</summary>${row('Смен',sum.count)}${row('Отработано',hrs(sum.fact))}${row('Часы с доплатами',hrs(sum.calc))}${row('Начислено',uah2(got.gross))}${row('Налоги 23%','−'+uah2(got.tax))}${row('На руки',uah2(got.net))}
+      <p class="mut" style="margin-top:8px">Час на руки: в будни до 17:00 ${uah(one)}, после 17:00 и в субботу ${uah(one*1.3)}, в воскресенье ${uah(one*1.5)}. ${sum.more?`Прогноз на месяц: ещё ${sum.more} незаписанных или будущих смен по твоему обычному графику. `:''}Формула подобрана по платёжкам, бухгалтерия может посчитать чуть иначе.</p></details></section>`;
+  }
+  const past=[...new Set([...Object.keys(st.months),...Object.keys(st.days).map(d=>d.slice(0,7))])].filter(k=>k<real&&k!==cur).sort().reverse()
+    .map(k=>{const c=conf(k); if(c.paid) return [k,c.paid.net,'выплачено']; const q=Core.month(st,k,t); return q.count?[k,Core.pay(c,q.calc).net,'по расчёту'+(c.guess?', примерно':'')+(q.more?`, не записано смен: ${q.more}`:'')]:null;}).filter(Boolean).slice(0,12);
+  if(past.length) h+=`<section><h2>Прошлые месяцы</h2>${past.map(([k,n,w])=>`<button class="row" data-a="go" data-m="${k}"><span>${title(k)}<br><span class="mut">${w}</span></span><b class="num">${uah(n)}</b></button>`).join('')}</section>`;
+  const bk=ls.get(BK);
+  if(Object.keys(st.days).length>=10&&(!bk||(new Date(t)-new Date(bk))/864e5>=30)) h+=`<section><p>Записи есть только на этом телефоне. Сделай копию на случай поломки.</p><div class="stack"><button data-a="settings">Сделать копию</button></div></section>`;
+  $('#app').innerHTML=h;
+  const nform=$('[data-norm]');
+  if(nform) nform.onsubmit=e=>{e.preventDefault(); const v=readNum($('#norm').value); if(!v||v<50||v>300) return toast('Впиши число часов, например 173,26');
+    fresh(); const c={...conf(cur),norm:v}; delete c.guess; st.months[cur]=c; if(save()) toast('Норма сохранена'); else notSaved();};
+}
+function calendar(days,t,u,m){
+  let h='<section class="cal">'+[1,2,3,4,5,6,0].map(i=>`<div class="dow${i===6||i===0?' we':''}">${WD[i]}</div>`).join('');
+  days.forEach((d,i)=>{
+    const x=Core.day(st,d,t,u), w=Core.weekday(d);
+    let b='',s='',say='';
+    if(x.kind==='work'){b=n1.format(x.r.fact);s=n0.format(Core.pay(m,x.r.calc).net);say=`${b} ч, ${s} ₴`;}
+    else if(x.kind==='mark'){s=MARK[x.mark][1];say=MARK[x.mark][0];}
+    else if(x.kind==='miss'){b='?';say='не записано';}
+    else if(x.kind==='plan'){b=n0.format(x.r.fact);say='ожидается смена';}
+    h+=`<button class="cell ${x.kind}${w===0||w===6?' we':''}${d===t?' today':''}" data-d="${d}" aria-label="${dayName(d)}${say?', '+say:''}"${i?'':` style="grid-column-start:${(w+6)%7+1}"`}><i>${+d.slice(8)}</i>${b?`<b class="num">${b}</b>`:''}${s?`<small class="num">${s}</small>`:''}</button>`;
+  });
+  return h+'<p class="mut" style="grid-column:1/-1;font-size:13px;margin-top:6px">В клетке часы и сумма в гривнах. Пунктир: ожидаемая смена. Нажми на день, чтобы изменить.</p></section>';
+}
+function list(days,t,u,m){
+  return '<section class="list">'+days.map(d=>{
+    const x=Core.day(st,d,t,u), s=st.days[d], w=Core.weekday(d); let mid='—', right='';
+    if(x.kind==='work'){mid=`${s.in}–${s.out}<small>${hrs(x.r.fact)}${s.k?', доплата '+Math.round(s.k*100-100)+'%':''}</small>`;right=uah(Core.pay(m,x.r.calc).net);}
+    else if(x.kind==='mark') mid=MARK[x.mark][0];
+    else if(x.kind==='miss') mid=x.open?`${s.in}–?<small>впиши конец смены</small>`:'не записано';
+    else if(x.kind==='plan'){const p=x.own?[s.in,s.out]:x.time; mid=x.open?`${s.in}–?`:p?`${x.own?'план':'обычно'} ${p[0]}–${p[1]}`:'ожидается';}
+    return `<button class="day${x.kind==='work'?'':' dim'}${d===t?' today':''}" data-d="${d}"><span><b>${+d.slice(8)}</b> <span class="${w===0||w===6?'we':''}">${WD[w]}</span></span><span class="num">${mid}</span><b class="num">${right}</b></button>`;
+  }).join('')+'</section>';
+}
+function renderStart(){
+  $('#app').innerHTML=`<section style="margin-top:24px"><h2 style="font-size:22px">Моя зарплата</h2><p>Записывай смену раз в день и сразу видь, сколько заработано на руки.</p>
+    ${problem?`<p class="warn bad" role="alert">${problem}</p>`:''}
+    ${standalone()?'':'<p class="warn"><b>Сначала добавь страницу на экран «Домой»</b> и дальше открывай её оттуда. iPhone: «Поделиться» → «На экран «Домой»». Android: меню браузера → «Добавить на главный экран».</p>'}
+    <div class="stack"><button class="pri" data-a="restore">Загрузить файл с данными</button><button data-a="settings">Начать с нуля</button></div></section>`;
+}
+
+function readNum(v){v=v.trim();return /^\d[\d\s]*([.,]\d+)?$/.test(v)?num(v):undefined;}
+function open(html){dlg.innerHTML=`<form novalidate>${html}</form>`; toastBox.hidden=true; const f=dlg.querySelector('form'); f.onsubmit=e=>e.preventDefault(); dlg.showModal(); return f;}
+const ERR='<p class="warn bad" role="alert" hidden></p>';
+function fail(t){const p=dlg.querySelector('[role=alert]');p.textContent=t;p.hidden=false;p.scrollIntoView({block:'nearest'});}
+
+function dayDlg(d){
+  const x=st.days[d]||{}, p=Core.presets(st,d,today()), a=x.in||(x.mark?'':p[0][0]), b=x.out||(x.mark?'':p[0][1]>a?p[0][1]:'');
+  const f=open(`<h2>${dayName(d)}</h2><div class="grid2" style="margin-bottom:12px">${presetBtns(d,'fill')}</div>
+    <div class="grid2"><label>Начало<input type="time" name="in" value="${a}"></label><label>Конец<input type="time" name="out" value="${b}"></label></div>
+    <p class="num" data-sum style="min-height:24px;margin-bottom:10px" aria-live="polite"></p>${ERR}
+    <button class="pri" style="width:100%;margin-top:4px">Сохранить смену</button>
+    <div class="grid3" style="margin-top:8px">${Object.keys(MARK).map(k=>`<button type="button" data-mark="${k}" style="padding:8px 2px;font-size:15px${x.mark===k?';outline:2px solid var(--acc)':''}">${MARK[k][0]}</button>`).join('')}</div>
+    <details style="margin-top:12px"${x.k?' open':''}><summary class="mut">Особая доплата за этот день</summary><select name="k" aria-label="Доплата"><option value="">Как обычно</option>${[[1.3,'+30% за весь день'],[1.5,'+50% за весь день'],[2,'+100% за весь день']].map(([v,l])=>`<option value="${v}"${x.k===v?' selected':''}>${l}</option>`).join('')}</select></details>
+    <div class="${st.days[d]?'grid2':''}" style="margin-top:8px">${st.days[d]?'<button type="button" class="bad" data-del>Удалить запись</button>':''}<button type="button" data-x style="width:100%">Закрыть</button></div>`);
+  const e=f.elements;
+  const read=()=>{const r={in:e.in.value.slice(0,5),out:e.out.value.slice(0,5)}; if(e.k.value) r.k=+e.k.value; return r;};
+  const show=()=>{const v=read(), r=Core.shift(d,v); f.querySelector('[data-sum]').innerHTML=r?`${hrs(r.fact)}, на руки <b>${uah(Core.pay(conf(d.slice(0,7)),r.calc).net)}</b>`:'';};
+  f.oninput=show; show();
+  f.onclick=ev=>{const q=ev.target.closest('button'); if(!q) return;
+    if(q.dataset.a==='fill'){e.in.value=q.dataset.in;e.out.value=q.dataset.out;show();}
+    else if(q.dataset.mark){dlg.close();setDay(d,{mark:q.dataset.mark},`${+d.slice(8)} ${GEN[+d.slice(5,7)-1]}: ${MARK[q.dataset.mark][0].toLowerCase()}`);}
+    else if('del' in q.dataset){dlg.close();setDay(d,null,'Запись удалена');}
+    else if('x' in q.dataset) dlg.close();};
+  f.onsubmit=ev=>{ev.preventDefault(); const v=read();
+    if(!v.in||!v.out) return fail('Впиши начало и конец смены.');
+    if(v.out<=v.in) return fail('Конец должен быть позже начала. Смены через полночь трекер не считает.');
+    dlg.close(); setDay(d,v,saved(d,v));};
+}
+const fileName=()=>`zarplata-${today()}.txt`;
+const backupText=()=>{fresh();return JSON.stringify({app:'zp-tracker',...st});};
+function settings(){
+  const ym=cur, m=conf(ym), v=n=>m[n]?String(m[n]).replace('.',','):'', has=Object.keys(st.months).length;
+  const fld=(n,l,val=v(n))=>`<label>${l}<input name="${n}" inputmode="decimal" autocomplete="off" value="${val}"></label>`;
+  const f=open(`<h2>Настройки</h2><p class="mut" style="margin-bottom:10px">Условия за ${title(ym).toLowerCase()}. Оклад и доплаты перейдут и на следующие месяцы.</p>
+    ${fld('norm','Норма часов за месяц',m.guess?'':v('norm'))}${fld('salary','Оклад, ₴')}${fld('cat','Доплата за категорию, ₴',has?v('cat')||'0':'')}${fld('bonus','Премия компании, ₴',has?v('bonus')||'0':'')}${ERR}
+    <button class="pri" style="width:100%">Сохранить условия</button>
+    ${has?`<hr><h2>Копия записей</h2><p class="mut">Записи хранятся только на этом телефоне. Отправь копию себе раз в месяц.</p>
+    <div class="stack"><button type="button" data-share>Отправить копию</button><button type="button" data-save>Скачать копию</button><button type="button" data-rest>Загрузить из копии</button></div>
+    ${standalone()?'':'<p class="mut" style="margin-top:12px">Чтобы записи не пропали, добавь страницу на экран «Домой» и открывай оттуда. На iPhone у значка своё хранилище: загрузи в нём копию.</p>'}`:''}
+    <button type="button" data-x style="width:100%;margin-top:16px">Закрыть</button>`);
+  f.querySelector('[data-x]').onclick=()=>dlg.close();
+  f.onsubmit=e=>{e.preventDefault(); const r={};
+    for(const n of ['norm','salary','cat','bonus']){const t=f.elements[n].value; r[n]=!t.trim()&&(n==='cat'||n==='bonus')?0:readNum(t);}
+    if(!r.salary) return fail('Впиши оклад числом.');
+    if(!r.norm||r.norm<50||r.norm>300) return fail('Впиши норму часов за месяц, например 173,26. Она вверху в программе учёта времени.');
+    if(r.cat===undefined||r.bonus===undefined) return fail('В доплате и премии должны быть только числа.');
+    fresh(); const old=st.months[ym], was=conf(ym);
+    // Later months follow the change up to the first paid one or the first with another value.
+    const keys=Object.keys(st.months).sort();
+    if(old||keys.some(k=>k<ym)) for(const n of ['salary','cat','bonus']) for(const k of keys.filter(k=>k>ym)){
+      if(st.months[k].paid||st.months[k][n]!==was[n]) break; st.months[k][n]=r[n]; }
+    st.months[ym]={...r,...(old&&old.paid?{paid:old.paid}:{})}; dlg.close(); if(save()) toast('Условия сохранены'); else notSaved();};
+  if(!has) return;
+  const file=()=>new File([backupText()],fileName(),{type:'text/plain'});
+  const done=()=>{ls.set(BK,today());dlg.close();render();};
+  const sh=f.querySelector('[data-share]');
+  let can=false; try{can=!!navigator.canShare&&navigator.canShare({files:[file()]});}catch(e){}
+  sh.hidden=!can;
+  sh.onclick=async()=>{try{await navigator.share({files:[file()]});}catch(e){if(e.name!=='AbortError') fail('Не получилось отправить. Попробуй «Скачать копию».');return;} done(); toast('Копия отправлена');};
+  f.querySelector('[data-save]').onclick=()=>{const u=URL.createObjectURL(file()),a=document.createElement('a');a.href=u;a.download=fileName();a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);done();toast('Копия: '+fileName());};
+  f.querySelector('[data-rest]').onclick=()=>{dlg.close();restore();};
+}
+// In an iOS home-screen app reading a file can hang without an error, so try several ways with a timeout.
+async function readFile(file){
+  const ways=[()=>file.text(),()=>new Response(file).text(),()=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsText(file);})];
+  for(const w of ways) try{const t=await Promise.race([w(),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),4000))]); if(t) return t;}catch(e){}
+  throw new Error('unreadable');
+}
+function restore(){
+  const f=open(`<h2>Загрузить данные</h2><label>Файл с данными<input type="file" name="file"></label><details><summary class="mut">Файл не открывается? Вставь текст</summary><textarea name="t" rows="4" aria-label="Текст копии"></textarea></details>${ERR}<div class="stack"><button class="pri" data-ok>Загрузить</button><button type="button" data-x>Закрыть</button></div>`);
+  const ok=f.querySelector('[data-ok]'), ta=f.elements.t; let armed=null;
+  f.querySelector('[data-x]').onclick=()=>dlg.close();
+  const go=()=>{
+    if(!ta.value.trim()) return fail('Сначала выбери файл.');
+    let n; try{n=clean(JSON.parse(ta.value)); if(!Object.keys(n.months).length) throw 0;}catch(e){return fail('Это не файл этого трекера. Твои записи не изменились.');}
+    fresh(); const old=JSON.stringify(st), cnt=Object.keys(st.days).length;
+    if(cnt&&armed!==ta.value){armed=ta.value;ok.textContent='Заменить';return fail(`Сейчас записано дней: ${cnt}, в файле: ${Object.keys(n.days).length}. Записи на телефоне заменятся данными из файла.`);}
+    st=n; dlg.close(); if(!save()) return notSaved();
+    toast(`Загружено дней: ${Object.keys(n.days).length}`,cnt?()=>{st=clean(JSON.parse(old)); if(!save()) notSaved();}:null);
+  };
+  f.elements.file.onchange=async e=>{const q=e.target.files[0]; if(!q) return; try{ta.value=await readFile(q);}catch(_){return fail('Файл не читается. Открой его, скопируй текст и вставь сюда.');} if(dlg.open&&f.isConnected) go();};
+  f.onsubmit=e=>{e.preventDefault();go();};
+}
+const acts={
+  prev(){step(-1)}, next(){step(1)}, go(b){cur=b.dataset.m;render();scrollTo(0,0);},
+  calendar(){view='calendar';ls.set(VIEW,view);render();}, list(){view='list';ls.set(VIEW,view);render();},
+  quick(b){const v={in:b.dataset.in,out:b.dataset.out};setDay(b.dataset.day,v,saved(b.dataset.day,v));},
+  dayoff(b){setDay(b.dataset.day,{mark:'off'},'Сегодня выходной');}, settings, restore
+};
+function step(n){const [y,m]=cur.split('-').map(Number),d=new Date(y,m-1+n,1);cur=d.getFullYear()+'-'+pad(d.getMonth()+1);render();}
+$('#app').onclick=e=>{const b=e.target.closest('button'); if(!b) return; if(b.dataset.d){fresh();dayDlg(b.dataset.d);} else if(b.dataset.a){fresh();acts[b.dataset.a](b);}};
+dlg.addEventListener('close',refresh);
+addEventListener('storage',e=>{if(e.key===KEY) refresh();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) refresh();});
+load();render();
+if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+})();
+</script>
+</body>
+</html>

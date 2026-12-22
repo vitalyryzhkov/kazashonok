@@ -1,0 +1,4 @@
+# Public repository: only site/ is published. Payslip data stays on this machine.
+/*
+!/.gitignore
+!/site/
