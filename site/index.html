@@ -118,6 +118,8 @@ const Core = (() => {
     const [y, m] = ym.split('-').map(Number), n = new Date(y, m, 0).getDate();
     return Array.from({ length: n }, (_, i) => ym + '-' + pad(i + 1));
   };
+  // Observed Sep-Nov 2026: norm = days except Sundays * 40/6. Holidays may lower the real one.
+  const estNorm = ym => money(monthDays(ym).filter(d => weekday(d) !== 0).length * 40 / 6);
   // Scheduled times behind the actual ones: people come a little early and leave a little late.
   const rounded = s => [hhmm(Math.min(1410, Math.round(mins(s.in) / 30) * 30)), hhmm(Math.floor(mins(s.out) / 30) * 30)];
   // Which weekdays are usually worked and when, from the last four weeks of records.
@@ -188,7 +190,7 @@ const Core = (() => {
     const u = usual(st, today), w = u.week[weekday(d)], l = [...(w && w.time ? [w.time] : []), ...u.presets];
     return l.filter((p, i) => l.findIndex(q => q + '' === p + '') === i).slice(0, 2);
   }
-  return { shift, pay, month, monthDays, weekday, money, usual, usualFor, day, missed, presets };
+  return { estNorm, shift, pay, month, monthDays, weekday, money, usual, usualFor, day, missed, presets };
 })();
 </script>
 
@@ -266,7 +268,7 @@ function save(){const ok=store(); render(); return ok;}
 // Another tab may have written since this one loaded.
 function fresh(){const raw=ls.get(KEY); if(raw&&raw!==lastRaw) load();}
 // Redraw unless that would wipe something being typed.
-function refresh(){const i=$('#norm'); if(dlg.open||(i&&i.value)) return; fresh(); render();}
+function refresh(){const i=$('#norm'); if(dlg.open||(i&&(i.value||i.closest('details').open))) return; fresh(); render();}
 function toast(text,undo){
   clearTimeout(toastT); undoFn=undo||null; toastBox.textContent='';
   const s=document.createElement('span'); s.textContent=text; toastBox.append(s);
@@ -281,9 +283,9 @@ function setDay(d,v,text){
   toast(text,()=>{fresh(); if(old) st.days[d]=old; else delete st.days[d]; if(!save()) notSaved();});
 }
 function conf(ym){
-  if(st.months[ym]) return st.months[ym];
-  const keys=Object.keys(st.months).sort(), k=keys.filter(x=>x<ym).pop()||keys[0], b=k?st.months[k]:{norm:0,salary:0,cat:0,bonus:0};
-  return {norm:b.norm,salary:b.salary,cat:b.cat,bonus:b.bonus,guess:true};
+  const own=st.months[ym]; if(own&&!own.guess) return own;
+  const keys=Object.keys(st.months).sort(), k=own?ym:keys.filter(x=>x<ym).pop()||keys[0], b=k?st.months[k]:{salary:0,cat:0,bonus:0};
+  return {norm:Core.estNorm(ym),salary:b.salary,cat:b.cat,bonus:b.bonus,...(own&&own.paid?{paid:own.paid}:{}),guess:true};
 }
 const saved=(d,x)=>{const r=Core.shift(d,x);return `${+d.slice(8)} ${GEN[+d.slice(5,7)-1]}: ${x.in}–${x.out}, ${uah(Core.pay(conf(d.slice(0,7)),r.calc).net)}`;};
 const presetBtns=(d,act)=>Core.presets(st,d,today()).map(p=>`<button type="button" class="preset num" data-a="${act}" data-day="${d}" data-in="${p[0]}" data-out="${p[1]}">${p[0]}–${p[1]}</button>`).join('');
@@ -308,7 +310,7 @@ function render(){
     h+=`<p class="mut">Заработано на руки${m.guess?', примерно':''}</p><p class="big">${uah(got.net)}</p>`;
     h+=sum.more&&cur<real?`<p>Не записано смен: ${sum.more}. С ними вышло бы около <b>${uah(full.net)}</b></p>`:sum.more?`<p>За весь месяц будет около <b>${uah(full.net)}</b></p>`:`<p class="mut">Смен: ${sum.count}, отработано ${hrs(sum.fact)}</p>`;
   }
-  if(!m.paid&&m.guess) h+=`<form class="warn" data-norm><label for="norm" style="color:inherit">Впиши норму часов на ${MN[+cur.slice(5)-1].toLowerCase()}, чтобы сумма была точной. Она вверху в программе учёта времени.</label><div class="grid2" style="margin-top:6px"><input id="norm" inputmode="decimal" autocomplete="off" placeholder="например 173,26" style="margin:0"><button class="pri">Сохранить</button></div></form>`;
+  if(!m.paid&&m.guess) h+=`<details class="mut" style="margin-top:8px"><summary>Норма часов примерная: ${n2.format(m.norm)}</summary><form data-norm><label for="norm">Трекер посчитал её сам. Если в месяце есть праздник, норма может быть меньше, а настоящая сумма больше, примерно на 4%. Точная норма есть вверху в программе учёта времени и в платёжке. Вписывать не обязательно.</label><div class="grid2" style="margin-top:6px"><input id="norm" inputmode="decimal" autocomplete="off" placeholder="${n2.format(m.norm)}" style="margin:0"><button class="pri">Сохранить</button></div></form></details>`;
   if(sum.late) h+=`<p class="warn">Смен с уходом после 22:00: ${sum.late}. Ночная доплата неизвестна и не учтена.</p>`;
   if(sum.marks) h+='<p class="warn">Оплата отпуска и больничного в сумму не входит.</p>';
   h+='</section>';
@@ -411,7 +413,7 @@ function settings(){
   const ym=cur, m=conf(ym), v=n=>m[n]?String(m[n]).replace('.',','):'', has=Object.keys(st.months).length;
   const fld=(n,l,val=v(n))=>`<label>${l}<input name="${n}" inputmode="decimal" autocomplete="off" value="${val}"></label>`;
   const f=open(`<h2>Настройки</h2><p class="mut" style="margin-bottom:10px">Условия за ${title(ym).toLowerCase()}. Оклад и доплаты перейдут и на следующие месяцы.</p>
-    ${fld('norm','Норма часов за месяц',m.guess?'':v('norm'))}${fld('salary','Оклад, ₴')}${fld('cat','Доплата за категорию, ₴',has?v('cat')||'0':'')}${fld('bonus','Премия компании, ₴',has?v('bonus')||'0':'')}${ERR}
+    ${fld('norm',`Норма часов за месяц (если пусто, примерно ${n2.format(Core.estNorm(ym))})`,m.guess?'':v('norm'))}${fld('salary','Оклад, ₴')}${fld('cat','Доплата за категорию, ₴',has?v('cat')||'0':'')}${fld('bonus','Премия компании, ₴',has?v('bonus')||'0':'')}${ERR}
     <button class="pri" style="width:100%">Сохранить условия</button>
     ${has?`<hr><h2>Копия записей</h2><p class="mut">Записи хранятся только на этом телефоне. Отправь копию себе раз в месяц.</p>
     <div class="stack"><button type="button" data-share>Отправить копию</button><button type="button" data-save>Скачать копию</button><button type="button" data-rest>Загрузить из копии</button></div>
@@ -419,9 +421,10 @@ function settings(){
     <button type="button" data-x style="width:100%;margin-top:16px">Закрыть</button>`);
   f.querySelector('[data-x]').onclick=()=>dlg.close();
   f.onsubmit=e=>{e.preventDefault(); const r={};
-    for(const n of ['norm','salary','cat','bonus']){const t=f.elements[n].value; r[n]=!t.trim()&&(n==='cat'||n==='bonus')?0:readNum(t);}
+    for(const n of ['norm','salary','cat','bonus']){const t=f.elements[n].value; r[n]=!t.trim()&&n!=='salary'?0:readNum(t);}
+    if(r.norm===0&&!f.elements.norm.value.trim()){r.norm=Core.estNorm(ym);r.guess=true;}
     if(!r.salary) return fail('Впиши оклад числом.');
-    if(!r.norm||r.norm<50||r.norm>300) return fail('Впиши норму часов за месяц, например 173,26. Она вверху в программе учёта времени.');
+    if(!r.norm||r.norm<50||r.norm>300) return fail('Норма часов должна быть числом, например 173,26. Можно оставить пустой.');
     if(r.cat===undefined||r.bonus===undefined) return fail('В доплате и премии должны быть только числа.');
     fresh(); const old=st.months[ym], was=conf(ym);
     // Later months follow the change up to the first paid one or the first with another value.
